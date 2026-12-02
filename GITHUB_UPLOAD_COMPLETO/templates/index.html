@@ -16680,28 +16680,31 @@ const NV_EQUIP_DB = {
   // ── CALIBRADOR INLITE CalPro (cal. 28/08/2025, val. 28/08/2026) ──
   '25035711': { tipo:'cal', modelo:'Inlite CalPro', cert:'42.179-2025', validade:'2026-08-28' },
 
-  // ── BOMBAS INLITE VentusPro (cal. 28/08/2025, val. 28/08/2026) ──
-  '25040902602B': { tipo:'bomba', modelo:'Inlite VentusPro', cert:'42.187-2025', validade:'2026-08-28' },
-  '25040903102B': { tipo:'bomba', modelo:'Inlite VentusPro', cert:'42.187-2025', validade:'2026-08-28' },
-  '25040907102B': { tipo:'bomba', modelo:'Inlite VentusPro', cert:'42.187-2025', validade:'2026-08-28' },
+  // 02/12/2026 (Helbert, Os Medidores: "altera a validade de calibração das Bombas para 2 anos"): bomba vale 2 anos da
+  // calibração, como no inventário (controle/db.py, equipamentos_calibracao). O inventário vale por cima desta tabela
+  // (nvEquipInfo); as datas abaixo são o plano B, com a validade do inventário de 02/12.
+  // ── BOMBAS INLITE VentusPro (cal. 28/08/2025, val. 28/08/2027) ──
+  '25040902602B': { tipo:'bomba', modelo:'Inlite VentusPro', cert:'42.187-2025', validade:'2027-08-28' },
+  '25040903102B': { tipo:'bomba', modelo:'Inlite VentusPro', cert:'42.187-2025', validade:'2027-08-28' },
+  '25040907102B': { tipo:'bomba', modelo:'Inlite VentusPro', cert:'42.187-2025', validade:'2027-08-28' },
 
   // ── BOMBAS FORMIS TURAM (cal. a confirmar) ──
   '2420120549': { tipo:'bomba', modelo:'Formis Turam', cert:'—', validade:'' },
   '2420120550': { tipo:'bomba', modelo:'Formis Turam', cert:'—', validade:'' },
   '2420120551': { tipo:'bomba', modelo:'Formis Turam', cert:'—', validade:'' },
 
-  // ── BOMBAS GILIAN BDX II (cal. 23/02/2026, val. 23/02/2027) ──
-  '38356': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38356', validade:'2027-02-23' },
-  '38357': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38357', validade:'2027-02-23' },
-  '38358': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38358', validade:'2027-02-23' },
-  '38359': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38359', validade:'2027-02-23' },
+  // ── BOMBAS GILIAN BDX II (cal. 23/02/2026, val. 23/02/2028) ──
+  '38356': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38356', validade:'2028-02-23' },
+  '38357': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38357', validade:'2028-02-23' },
+  '38358': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38358', validade:'2028-02-23' },
+  '38359': { tipo:'bomba', modelo:'Gilian BDX II', cert:'2602A38359', validade:'2028-02-23' },
 
-  // ── BOMBAS SKC AIRLITE (Faster Tech — Cert. de Ensaio) ──
-  'A060502': { tipo:'bomba', modelo:'SKC AirLite', cert:'315125B', validade:'2026-05-31' },
-  'A061553': { tipo:'bomba', modelo:'SKC AirLite', cert:'270925B', validade:'2026-09-27' },
-  'A061585': { tipo:'bomba', modelo:'SKC AirLite', cert:'315025B', validade:'2026-05-31' },
-  'A062462': { tipo:'bomba', modelo:'SKC AirLite', cert:'315225B', validade:'2026-05-31' },
-  'A63555':  { tipo:'bomba', modelo:'SKC AirLite', cert:'171922B', validade:'2026-07-17' },
+  // ── BOMBAS SKC AIRLITE (Faster Tech — Cert. de Ensaio; calibração e validade de 2 anos do inventário) ──
+  'A060502': { tipo:'bomba', modelo:'SKC AirLite', cert:'315125B', validade:'2027-11-18' },
+  'A061553': { tipo:'bomba', modelo:'SKC AirLite', cert:'270925B', validade:'2027-01-09' },
+  'A061585': { tipo:'bomba', modelo:'SKC AirLite', cert:'315025B', validade:'2027-11-18' },
+  'A062462': { tipo:'bomba', modelo:'SKC AirLite', cert:'315225B', validade:'2027-11-18' },
+  'A63555':  { tipo:'bomba', modelo:'SKC AirLite', cert:'171922B', validade:'2024-06-22' },
 
   // ── SMARTVIB 1 (Assiste — cal. 09/04/2026, val. 09/04/2027) ──
   // tipo 'vib' (não 'dosim'): vibração não preenche os campos de dosímetro de ruído
@@ -16714,10 +16717,36 @@ const NV_EQUIP_DB = {
   '18120055': { tipo:'therm', modelo:'Criffer PROTEMP4',     cert:'2604A38707', validade:'2027-04-01' },
 };
 
+// ── Bombas do inventário (controle/equipamentos/calibracao): validade = calibração + 2 anos ──
+// 02/12/2026 (Helbert): a visita conferia a bomba só pela tabela fixa acima, com 1 ano de validade e séries antigas, e
+// avisava "calibração VENCIDA" de bomba que o inventário dá como válida. Como no planejamento (17/11, _com_inventario),
+// o inventário vale por cima: o certificado novo que a equipe sobe já conta na visita.
+window._nvInvBombas = window._nvInvBombas || null;
+async function nvCarregarBombasInventario() {
+  try {
+    const r = await fetch('/controle/equipamentos/calibracao', { credentials: 'same-origin' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const m = {};
+    (j.itens || []).forEach(it => {
+      if (String(it.tipo || '').toLowerCase() !== 'bomba') return;
+      const s = /S\/N\s*([^)]+)\)/i.exec(it.nome || '');
+      if (!s) return;
+      const modelo = String(it.nome || '').replace(/\s*\(S\/N[^)]*\)\s*$/i, '').replace(/^Bomba\s+/i, '').trim();
+      m[s[1].trim().toLowerCase()] = { tipo: 'bomba', modelo: modelo || 'Bomba', cert: '', validade: it.vencimento || '',
+                                       serie: s[1].trim() };
+    });
+    window._nvInvBombas = m;
+  } catch (e) { /* sem o inventário, fica a tabela fixa */ }
+}
+nvCarregarBombasInventario();
+
 // ── Equipamento por nº de série: lookup + status de calibração vs data da coleta ──
 function nvEquipInfo(sn) {
   if (!sn) return null;
   sn = String(sn).trim();
+  const inv = (window._nvInvBombas || {})[sn.toLowerCase()];
+  if (inv) return inv;
   return NV_EQUIP_DB[sn] || NV_EQUIP_DB[Object.keys(NV_EQUIP_DB).find(k => k.toLowerCase() === sn.toLowerCase())] || null;
 }
 function _nvDataColeta() {
@@ -16749,8 +16778,12 @@ function nvBombaStatus(idx, sn) {
 }
 // datalist de nº de série conhecidos por tipo (autocomplete)
 function _nvEquipDatalist(id, tipo) {
-  return `<datalist id="${id}">` + Object.keys(NV_EQUIP_DB).filter(k => NV_EQUIP_DB[k].tipo === tipo)
-    .map(k => `<option value="${k}">${NV_EQUIP_DB[k].modelo}</option>`).join('') + `</datalist>`;
+  // a bomba do inventário entra na lista (02/12/2026): as séries de verdade da frota, além das da tabela fixa
+  const inv = tipo === 'bomba' ? Object.values(window._nvInvBombas || {}) : [];
+  const fixas = Object.keys(NV_EQUIP_DB).filter(k => NV_EQUIP_DB[k].tipo === tipo
+    && !inv.some(b => b.serie.toLowerCase() === k.toLowerCase()));
+  return `<datalist id="${id}">` + inv.map(b => `<option value="${b.serie}">${b.modelo}</option>`).join('')
+    + fixas.map(k => `<option value="${k}">${NV_EQUIP_DB[k].modelo}</option>`).join('') + `</datalist>`;
 }
 // ═══════════════════════════════════════════════════════════════════
 
