@@ -2258,6 +2258,14 @@
   <!-- APP MÓVEL -->
   <div class="sidebar-section">
     <span class="sidebar-label">App Móvel</span>
+    {% if current_user.is_authenticated and current_user.role in ('admin', 'coordenacao') %}
+    <!-- AET de campo (protótipo de 16/12/2026): link só para admin e coordenação;
+         os outros papéis logados abrem pela URL. Tela em controle/aet_campo.py. -->
+    <div class="sidebar-item" data-name="aet-campo" onclick="window.location.href='/controle/aet-campo'" title="AET de campo: fotos com o rosto borrado no celular e documento da AET">
+      <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5"/></svg>
+      <span>AET de campo</span>
+    </div>
+    {% endif %}
   </div>
 
   <div class="sidebar-divider"></div>
