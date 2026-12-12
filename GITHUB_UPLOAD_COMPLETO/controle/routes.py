@@ -9916,3 +9916,7 @@ _orq_registrar_rotas(controle_bp)
 # OS de MEDIÇÃO que chega do CRM pronta (padrão de 06/10/2026) — /controle/os/medicao
 from .os_medicao import registrar_rotas as _osmed_registrar_rotas
 _osmed_registrar_rotas(controle_bp)
+
+# AET de campo (protótipo de 16/12/2026) — /controle/aet-campo e /controle/aet-campo/documento
+from .aet_campo import registrar_rotas as _aet_registrar_rotas
+_aet_registrar_rotas(controle_bp)
