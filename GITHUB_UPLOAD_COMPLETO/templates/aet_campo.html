@@ -270,6 +270,9 @@
 <main class="page">
   <h1 class="titulo-pag">Análise ergonômica em campo</h1>
   <p class="sub-pag">Preencha os postos, tire as fotos pelo sistema e gere o documento no formato da AET.</p>
+  <p class="sub-pag">Modelo do documento:
+    {% if cfg.modelo == 'ho' %}<b>metodologia do Henrique (HO)</b> · <a href="{{ cfg.url_casa }}">trocar para o da Ergonomia</a>
+    {% else %}<b>AETs da Ergonomia</b> · <a href="{{ cfg.url_ho }}">trocar para a metodologia do Henrique (HO)</a>{% endif %}</p>
   <div class="lgpd">
     <svg class="ic" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
     <div><b>Rosto protegido no próprio celular.</b> O sistema acha o rosto e borra antes de salvar; você confere e pode marcar mais à mão. A foto original não é enviada nem guardada.</div>
@@ -480,7 +483,7 @@
     var linha = CFG.matriz[String(p)];
     return linha && s >= 1 && s <= 5 ? linha[s - 1] : '';
   }
-  function classeCss(c) { return { 'Baixo': 'baixo', 'Moderado': 'moderado', 'Alto': 'alto', 'Crítico': 'critico' }[c] || ''; }
+  function classeCss(c) { return (CFG.classes_css || {})[c] || ''; }
 
   // ── renderização ──────────────────────────────────────────────────
   function opcoes(lista, valor, vazio) {
@@ -533,8 +536,8 @@
       h += '<div class="risco-det">' +
         '<label class="campo"><span>Probabilidade</span><select data-risco-campo="p">' + opcoesNum(CFG.probabilidade, s.p) + '</select></label>' +
         '<label class="campo"><span>Severidade</span><select data-risco-campo="s">' + opcoesNum(CFG.severidade, s.s) + '</select></label>' +
-        '<label class="campo largo"><span>Detalhe (opcional)</span><input data-risco-campo="detalhe" maxlength="300" value="' +
-        esc(s.detalhe || '') + '" placeholder="Ex.: flexão de tronco ao alcançar a prateleira baixa"></label></div>';
+        '<label class="campo largo"><span>' + esc(CFG.rotulo_detalhe || 'Detalhe (opcional)') + '</span><input data-risco-campo="detalhe" maxlength="300" value="' +
+        esc(s.detalhe || '') + '" placeholder="' + esc(r.acao || CFG.dica_detalhe || '') + '"></label></div>';
     }
     return h + '</div>';
   }
@@ -1082,7 +1085,7 @@
   function corpoDoPedido() {
     return {
       empresa: estado.empresa, os: estado.os, cnpj: estado.cnpj, endereco: estado.endereco, acompanhante: estado.acompanhante,
-      avaliador: estado.avaliador, data: estado.data, estilo: estado.estilo,
+      avaliador: estado.avaliador, data: estado.data, estilo: estado.estilo, modelo: CFG.modelo,
       postos: estado.postos.map(function (p) {
         var o = {};
         CAMPOS_POSTO.forEach(function (c) { o[c] = p[c]; });
