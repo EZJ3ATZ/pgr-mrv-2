@@ -250,8 +250,15 @@ def normalizar(p):
         'avaliador': _txt(p.get('avaliador'), 120),
         'data': _data(p.get('data')),
         'estilo': 'bolinha' if p.get('estilo') == 'bolinha' else 'desfoque',
+        # 13/12/2026: 'ho' = metodologia da AET do Henrique (aet_ho.py); senão, a das AETs da Ergonomia
+        'modelo': 'ho' if p.get('modelo') == 'ho' else 'casa',
         'postos': [],
     }
+    if dados['modelo'] == 'ho':
+        from .aet_ho import FATOR_HO, FATORES_HO, nivel
+        catalogo, ordem, classifica = FATOR_HO, [f[0] for f in FATORES_HO], nivel
+    else:
+        catalogo, ordem, classifica = _RISCO, [x[0] for x in RISCOS], classificar
     total_fotos = 0
     for n, ps in enumerate(postos_in, 1):
         if not isinstance(ps, dict):
@@ -271,14 +278,14 @@ def normalizar(p):
             if not isinstance(r, dict):
                 continue
             rid = r.get('id')
-            if rid not in _RISCO or rid in vistos:
+            if rid not in catalogo or rid in vistos:
                 continue
             vistos.add(rid)
             pr, sv = _inteiro(r.get('p'), 1, 5), _inteiro(r.get('s'), 1, 5)
-            riscos.append({'id': rid, 'p': pr, 's': sv, 'classe': classificar(pr, sv),
+            riscos.append({'id': rid, 'p': pr, 's': sv, 'classe': classifica(pr, sv),
                            'detalhe': _txt(r.get('detalhe'), 300)})
         # na ordem da lista padrão, não na ordem do clique
-        posto['riscos'] = sorted(riscos, key=lambda r: [x[0] for x in RISCOS].index(r['id']))
+        posto['riscos'] = sorted(riscos, key=lambda r: ordem.index(r['id']))
 
         fotos_in = ps.get('fotos') if isinstance(ps.get('fotos'), list) else []
         if len(fotos_in) > MAX_FOTOS_POSTO:
@@ -850,10 +857,13 @@ def _cabecalho_xml(dados):
             '<w:spacing w:after="0"/></w:pPr></w:p></w:hdr>')
 
 
-def _rodape_xml():
+def _rodape_xml(modelo=None):
     num = '<w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="18"/><w:shd w:val="clear" w:color="auto" w:fill="1B6B6B"/></w:rPr>'
     aviso = ('Rascunho de campo gerado no Portal de Medições (protótipo) · estrutura das AETs da Ergonomia '
              '(mai–jun/2026) · conferência, revisão e assinatura pela Ergonomia')
+    if modelo == 'ho':
+        aviso = ('Rascunho de campo gerado no Portal de Medições · metodologia da AET do Henrique Oliveira (HO) · '
+                 'conferência, revisão e assinatura pelo responsável técnico')
     return (f'{_XML_DECL}<w:ftr {_NS}>'
             '<w:p><w:pPr><w:spacing w:after="40"/><w:jc w:val="center"/></w:pPr>'
             f'<w:r>{num}<w:t xml:space="preserve">\u00a0\u00a0\u00a0</w:t></w:r>'
@@ -906,7 +916,11 @@ def _logo_png():
 def gerar_docx(dados):
     """Monta o .docx da AET. `dados` é a saída de normalizar()."""
     pacote = _Pacote()
-    documento = _documento_xml(dados, pacote)
+    if dados.get('modelo') == 'ho':
+        from .aet_ho import documento_xml_ho
+        documento = documento_xml_ho(dados, pacote)
+    else:
+        documento = _documento_xml(dados, pacote)
     agora = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     rels_doc = ''.join(f'<Relationship Id="{rid}" Type="{tipo}" Target="{alvo}"/>'
                        for rid, tipo, alvo in pacote.rels)
@@ -949,7 +963,7 @@ def gerar_docx(dados):
         ('word/styles.xml', _ESTILOS),
         ('word/settings.xml', _CONFIG),
         ('word/header1.xml', _cabecalho_xml(dados)),
-        ('word/footer1.xml', _rodape_xml()),
+        ('word/footer1.xml', _rodape_xml(dados.get('modelo'))),
         ('word/_rels/document.xml.rels', _XML_DECL +
          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
          f'<Relationship Id="rIdEstilos" Type="{base}/styles" Target="styles.xml"/>'
@@ -999,9 +1013,13 @@ def sugestoes_demandas(limite=400):
         return []
 
 
-def config_tela():
+def config_tela(modelo='casa'):
     """Tudo que a tela precisa, de uma fonte só (riscos, opções, matriz, detector)."""
-    return {
+    cfg = {
+        'modelo': 'casa',
+        'classes_css': {'Baixo': 'baixo', 'Moderado': 'moderado', 'Alto': 'alto', 'Crítico': 'critico'},
+        'rotulo_detalhe': 'Detalhe (opcional)',
+        'dica_detalhe': 'Ex.: flexão de tronco ao alcançar a prateleira baixa',
         'riscos': [{'id': r[0], 'rotulo': r[1], 'grupo': r[2]} for r in RISCOS],
         'metodos': list(METODOS),
         'opcoes': {k: list(v) for k, v in OPCOES.items()},
@@ -1015,6 +1033,13 @@ def config_tela():
         'limites': {'postos': MAX_POSTOS, 'fotos_posto': MAX_FOTOS_POSTO, 'fotos': MAX_FOTOS,
                     'lado': LADO_MAX},
     }
+    if modelo == 'ho':
+        from .aet_ho import config_ho
+        cfg.update(config_ho())
+        cfg['modelo'] = 'ho'
+    cfg['url_casa'] = '/controle/aet-campo'
+    cfg['url_ho'] = '/controle/aet-campo?modelo=ho'
+    return cfg
 
 
 # ── Rotas ───────────────────────────────────────────────────────────────
@@ -1041,7 +1066,8 @@ def registrar_rotas(bp):
                          download_name=nome_arquivo(dados))
 
     def aet_campo_tela():
-        return render_template('aet_campo.html', cfg=config_tela())
+        return render_template('aet_campo.html',
+                               cfg=config_tela('ho' if request.args.get('modelo') == 'ho' else 'casa'))
 
     # A TELA fica fora do before_request do blueprint, que responde 401 em JSON
     # para quem não está logado: página aberta pelo link precisa REDIRECIONAR
