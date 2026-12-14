@@ -1725,6 +1725,8 @@ def _migrate(conn):
 
     # ── usuarios: registro_mte ──
     _add_col(conn, 'usuarios', 'registro_mte', 'TEXT')
+    # ── usuarios: preferencias (14/12/2026) — JSON com tema e tour de boas-vindas, salvos na conta ──
+    _add_col(conn, 'usuarios', 'preferencias', 'TEXT')
 
     # ── catálogo de TSTs (nome ↔ MTE) ──
     _corrigir_nomes_cadastro(conn)   # antes do seed, ver docstring

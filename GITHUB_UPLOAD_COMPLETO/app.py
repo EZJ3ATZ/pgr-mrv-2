@@ -2363,7 +2363,38 @@ def api_me():
         'email':        getattr(current_user, 'email', ''),
         'registro_mte': current_user.registro_mte,
         'role':         current_user.role,
+        'preferencias': getattr(current_user, 'preferencias', {}) or {},
     })
+
+
+# Preferências salvas na CONTA (14/12/2026): o tema claro/escuro e o tour de boas-vindas
+# ficavam só no localStorage do aparelho, então quem entrava pelo celular e depois pelo
+# computador tinha de trocar o tema de novo e via o tour outra vez. Só estas chaves entram.
+_PREFERENCIAS_VALIDAS = {
+    'tema': lambda v: isinstance(v, str) and v in ('light', 'dark'),
+    'onboarding_visto': lambda v: isinstance(v, bool),
+}
+
+
+@app.route('/api/me/preferencias', methods=['POST'])
+def api_me_preferencias():
+    """Grava tema e tour de boas-vindas na conta de quem está logado (mescla com o que já havia)."""
+    if not current_user.is_authenticated:
+        return jsonify({'erro': 'Faça login.'}), 401
+    d = request.get_json(silent=True) or {}
+    novas = {k: d[k] for k, ok in _PREFERENCIAS_VALIDAS.items() if k in d and ok(d[k])}
+    if not novas:
+        return jsonify({'erro': 'Nada a salvar: use tema (light ou dark) ou onboarding_visto (true ou false).'}), 400
+    from controle.auth import ler_preferencias
+    from controle.db import get_db
+    with get_db() as conn:
+        row = conn.execute('SELECT preferencias FROM usuarios WHERE id=?', (current_user.id,)).fetchone()
+        prefs = ler_preferencias(row['preferencias'] if row else None)
+        prefs.update(novas)
+        conn.execute('UPDATE usuarios SET preferencias=? WHERE id=?',
+                     (_json.dumps(prefs, ensure_ascii=False), current_user.id))
+    current_user.preferencias = prefs
+    return jsonify({'ok': True, 'preferencias': prefs})
 
 
 # ── API: Guia de Métodos lookup ──────────────────────────────────────
