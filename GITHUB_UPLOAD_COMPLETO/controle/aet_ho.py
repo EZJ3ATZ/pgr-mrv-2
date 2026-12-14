@@ -90,8 +90,9 @@ def config_ho():
     return {
         'riscos': [{'id': f[0], 'rotulo': f[1], 'grupo': f[2], 'acao': f[3]} for f in FATORES_HO],
         'matriz': {str(p): list(v) for p, v in MATRIZ_HO.items()},
-        'probabilidade': {str(k): v for k, v in PROB_HO.items()},
-        'severidade': {str(k): v for k, v in SEV_HO.items()},
+        # a tela monta a opção com o separador ' · ' (B · Improvável, II · Pequeno)
+        'probabilidade': {str(k): v.replace(' – ', ' · ') for k, v in PROB_HO.items()},
+        'severidade': {str(k): v.replace(' – ', ' · ') for k, v in SEV_HO.items()},
         'classes_css': CSS_NIVEL,
         'rotulo_detalhe': 'Intervenção (ação)',
         'dica_detalhe': 'Em branco sai a ação padrão do fator',
