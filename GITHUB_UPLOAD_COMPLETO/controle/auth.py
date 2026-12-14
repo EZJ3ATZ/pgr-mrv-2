@@ -17,13 +17,26 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message = ''
 
 
+def ler_preferencias(texto):
+    """`usuarios.preferencias` (JSON em texto) -> dict. Vazio, nulo ou quebrado vira {}."""
+    if not texto:
+        return {}
+    try:
+        d = json.loads(texto)
+    except (TypeError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
 class User(UserMixin):
-    def __init__(self, id, nome, email, registro_mte, role):
+    def __init__(self, id, nome, email, registro_mte, role, preferencias=None):
         self.id = str(id)
         self.nome = nome
         self.email = email
         self.registro_mte = registro_mte or ''
         self.role = role or 'tecnico'
+        # 14/12/2026: tema e tour de boas-vindas ficam na CONTA, não no aparelho
+        self.preferencias = preferencias or {}
 
 
 @login_manager.user_loader
@@ -36,7 +49,8 @@ def load_user(user_id):
         if row:
             d = row_to_dict(row)
             return User(d['id'], d['nome'], d['email'],
-                        d.get('registro_mte', ''), d.get('role', 'tecnico'))
+                        d.get('registro_mte', ''), d.get('role', 'tecnico'),
+                        ler_preferencias(d.get('preferencias')))
     except Exception:
         pass
     return None
@@ -183,7 +197,8 @@ def gate_callback():
 
     d = row_to_dict(row)
     user = User(d['id'], d['nome'], d['email'],
-                d.get('registro_mte', ''), d.get('role', 'tecnico'))
+                d.get('registro_mte', ''), d.get('role', 'tecnico'),
+                ler_preferencias(d.get('preferencias')))
     login_user(user, remember=True)
     registrar_evento('login', f'{user.nome} ({email}) via Microsoft',
                      usuario=user.nome, ip=request.remote_addr)

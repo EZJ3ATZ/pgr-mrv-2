@@ -11,8 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script>
-    // Tema (claro/escuro) — aplica ANTES de pintar para não dar flash
-    try { if (localStorage.getItem('oc-theme') === 'light') document.documentElement.setAttribute('data-theme','light'); } catch(e){}
+    // Tema (claro/escuro) — aplica ANTES de pintar para não dar flash.
+    // 14/12/2026: o tema salvo na CONTA manda; o do aparelho só vale enquanto a conta não tem um.
+    window._temaConta = {{ ((current_user.preferencias or {}).get('tema') if current_user.is_authenticated else none)|tojson }};
+    try {
+      if (window._temaConta) localStorage.setItem('oc-theme', window._temaConta);
+      if (localStorage.getItem('oc-theme') === 'light') document.documentElement.setAttribute('data-theme','light');
+    } catch(e){}
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -2081,7 +2086,7 @@
 
   </style>
 </head>
-<body data-user="{{ current_user.email if current_user.is_authenticated else 'anon' }}" data-role="{{ current_user.role if current_user.is_authenticated else '' }}">
+<body data-user="{{ current_user.email if current_user.is_authenticated else 'anon' }}" data-role="{{ current_user.role if current_user.is_authenticated else '' }}" data-ob-visto="{{ '1' if current_user.is_authenticated and (current_user.preferencias or {}).get('onboarding_visto') else '' }}">
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="mobileSidebarClose()"></div>
 
 <!-- ══ Header ══════════════════════════════════════════════════════════ -->
@@ -2149,13 +2154,29 @@
 <script>
   window._dataBR = function(s){ if(!s) return '—'; const p=String(s).slice(0,10).split('-'); return p.length===3 && p[0].length===4 ? p[2]+'/'+p[1]+'/'+p[0] : String(s); };
   // ── Tema claro/escuro ──
+  // Grava na conta (tema, tour de boas-vindas). Falhou, fica só no aparelho, como antes.
+  window._salvarPref = function(p) {
+    try {
+      fetch('/api/me/preferencias', {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p)}).catch(function(){});
+    } catch(e){}
+  };
   function toggleTheme() {
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     if (light) document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme','light');
     try { localStorage.setItem('oc-theme', light ? 'dark' : 'light'); } catch(e){}
+    window._temaConta = light ? 'dark' : 'light';
+    _salvarPref({tema: window._temaConta});
     _syncThemeBtn();
   }
+  // quem já tinha escolhido o tema neste aparelho antes de existir a preferência da conta leva a escolha para a conta
+  (function(){
+    var t = null; try { t = localStorage.getItem('oc-theme'); } catch(e){}
+    if ((t === 'light' || t === 'dark') && !window._temaConta && document.body.dataset.user !== 'anon') {
+      window._temaConta = t; _salvarPref({tema: t});
+    }
+  })();
   function _syncThemeBtn() {
     var b = document.getElementById('theme-toggle'); if (!b) return;
     var light = document.documentElement.getAttribute('data-theme') === 'light';
@@ -19579,6 +19600,10 @@ async function consistCarregarNaoExec() {
   window.obClose = function() {
     document.getElementById('ob-overlay').classList.add('ob-hidden');
     localStorage.setItem(OB_KEY, '1');
+    if (document.body.dataset.obVisto !== '1') {           // 14/12/2026: visto na conta, não volta em outro aparelho
+      document.body.dataset.obVisto = '1';
+      if (window._salvarPref) _salvarPref({onboarding_visto: true});
+    }
   };
   window.obNext = function() {
     if (_cur < TOTAL) render(_cur + 1);
@@ -19593,7 +19618,14 @@ async function consistCarregarNaoExec() {
   };
 
   document.addEventListener('DOMContentLoaded', function() {
-    if (!localStorage.getItem(OB_KEY)) {
+    const vistoConta = document.body.dataset.obVisto === '1';
+    const vistoAqui = !!localStorage.getItem(OB_KEY);
+    // já tinha visto neste aparelho antes de existir a marca na conta: leva a marca para a conta
+    if (vistoAqui && !vistoConta && _u !== 'anon') {
+      document.body.dataset.obVisto = '1';
+      if (window._salvarPref) _salvarPref({onboarding_visto: true});
+    }
+    if (!vistoAqui && !vistoConta) {
       setTimeout(() => { if (document.getElementById('ob-overlay')) obOpen(); }, 900);
     }
   });

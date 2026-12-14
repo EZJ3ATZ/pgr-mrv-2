@@ -11,8 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
   <script>
-    // mesmo tema do Portal (claro/escuro), aplicado antes de pintar
-    try { if (localStorage.getItem('oc-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+    // mesmo tema do Portal (claro/escuro), aplicado antes de pintar; o salvo na conta manda (14/12/2026)
+    try {
+      var temaConta = {{ ((current_user.preferencias or {}).get('tema') if current_user.is_authenticated else none)|tojson }};
+      if (temaConta) localStorage.setItem('oc-theme', temaConta);
+      if (localStorage.getItem('oc-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    } catch (e) {}
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
