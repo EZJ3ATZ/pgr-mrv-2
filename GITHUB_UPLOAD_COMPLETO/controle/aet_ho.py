@@ -121,6 +121,16 @@ def documento_xml_ho(dados, pacote):
     if dados.get('os'):
         add(_p(_r(f"OS {dados['os']}", tam=18, cor='808080'), jc='center', antes=240))
 
+    # ── Índice (sem número de página: o Word não precisa atualizar campo ao abrir) ──
+    add(_p(_r('Índice'), estilo='Heading1', quebra=True))
+    itens = ['1. Identificação da empresa', '2. Introdução', '3. Objetivo', '4. Metodologia',
+             '5. Perigos e riscos ergonômicos', '6. Setores / Cargo']
+    itens += ['      6.{} {}'.format(n, ' / '.join(x for x in ((p.get('setor') or '').upper(), p.get('funcao') or '') if x))
+              for n, p in enumerate(dados['postos'], 1)]
+    itens += ['7. Recomendações gerais', '8. Anexos', '      8.1 Modelo de check list – Cadeira']
+    for it in itens:
+        add(_p(_r(it.strip(), b=not it.startswith(' ')), ind=567 if it.startswith(' ') else None, depois=60))
+
     # ── 1. Identificação ─────────────────────────────────────────────
     add(_secao('1. Identificação da empresa', quebra=True))
     larg = (LARGURA_UTIL // 3, LARGURA_UTIL - LARGURA_UTIL // 3)
@@ -152,7 +162,7 @@ def documento_xml_ho(dados, pacote):
                                'recomendações e medidas de controle hierarquizadas',
                                'restituição dos resultados aos responsáveis e trabalhadores'), 1):
         add(_p(_r(f'{k}ª etapa: ', b=True) + _r(etapa + '.'), ind=284, depois=60))
-    add(_secao('5. Perigos e riscos ergonômicos'))
+    add(_secao('5. Perigos e riscos ergonômicos', quebra=True))
     add(_p(_r('Os riscos foram classificados pela probabilidade de ocorrência (A – muito improvável a E – muito provável) '
               'e pela severidade (I – insignificante a V – catastrófico), numa matriz 5×5 (NBR ISO 31010), com os níveis '
               'Trivial, Tolerável, Atenção, Substancial e Intolerável.')))
@@ -238,7 +248,7 @@ def documento_xml_ho(dados, pacote):
     add(_p(_r(emp)))
     assinatura = avaliador + (f" · {dados['registro_mte']}" if dados.get('registro_mte') else '')
     add(_p(_r(assinatura, b=True), antes=400, depois=0))
-    add(_p(_r('Engenheiro de Segurança do Trabalho / Ergonomista', tam=18, cor='595959')))
+    add(_p(_r(dados.get('titulo_responsavel') or 'Responsável técnico', tam=18, cor='595959')))
 
     sect = ('<w:sectPr><w:headerReference w:type="default" r:id="rIdCab"/>'
             '<w:footerReference w:type="default" r:id="rIdRod"/>'
