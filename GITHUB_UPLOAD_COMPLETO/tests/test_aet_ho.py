@@ -66,8 +66,11 @@ def test_documento_no_modelo_ho():
                    'Pá, enxada.', 'Intervenções',
                    'Treinamento sobre técnicas adequadas de levantamento e transporte manual de cargas',
                    'Trocar a cadeira por uma com regulagem', '7. Recomendações gerais',
-                   '8.1 Modelo de check list – Cadeira', 'Capina manual'):
+                   '8.1 Modelo de check list – Cadeira', 'Capina manual', 'Índice', 'Responsável técnico'):
         assert trecho in doc, trecho
+    # a seção 5 (matriz) começa em página nova: a tabela não quebra no meio (visto no documento de 13/12)
+    i5 = doc.rindex('5. Perigos e riscos ergonômicos')  # a primeira ocorrência é a do índice
+    assert '<w:pageBreakBefore/>' in doc[max(0, i5 - 300):i5]
     # o fator do modelo da casa (id 'carga') não entra no documento HO
     assert '9. Diagnóstico de Riscos Ergonômicos' not in doc
     assert 'metodologia da AET do Henrique' in z.read('word/footer1.xml').decode('utf-8')
