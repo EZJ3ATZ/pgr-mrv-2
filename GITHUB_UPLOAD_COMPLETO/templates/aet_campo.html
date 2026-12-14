@@ -271,8 +271,8 @@
   <h1 class="titulo-pag">Análise ergonômica em campo</h1>
   <p class="sub-pag">Preencha os postos, tire as fotos pelo sistema e gere o documento no formato da AET.</p>
   <p class="sub-pag">Modelo do documento:
-    {% if cfg.modelo == 'ho' %}<b>metodologia do Henrique (HO)</b> · <a href="{{ cfg.url_casa }}">trocar para o da Ergonomia</a>
-    {% else %}<b>AETs da Ergonomia</b> · <a href="{{ cfg.url_ho }}">trocar para a metodologia do Henrique (HO)</a>{% endif %}</p>
+    {% if cfg.modelo == 'ho' %}<b>metodologia do Henrique (HO)</b> · <a style="color:var(--blue);font-weight:600" href="{{ cfg.url_casa }}">trocar para o da Ergonomia</a>
+    {% else %}<b>AETs da Ergonomia</b> · <a style="color:var(--blue);font-weight:600" href="{{ cfg.url_ho }}">trocar para a metodologia do Henrique (HO)</a>{% endif %}</p>
   <div class="lgpd">
     <svg class="ic" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
     <div><b>Rosto protegido no próprio celular.</b> O sistema acha o rosto e borra antes de salvar; você confere e pode marcar mais à mão. A foto original não é enviada nem guardada.</div>
@@ -494,7 +494,9 @@
   function opcoesNum(mapa, valor) {
     var h = '<option value="">—</option>';
     Object.keys(mapa).forEach(function (k) {
-      h += '<option value="' + k + '"' + (String(valor) === k ? ' selected' : '') + '>' + esc(k + ' · ' + mapa[k].split(' · ')[1]) + '</option>';
+      // modelo do Henrique: a opção mostra a letra/romano dele (B · Improvável); modelo da casa: 2 · Improvável
+      var rot = CFG.modelo === 'ho' ? mapa[k] : k + ' · ' + mapa[k].split(' · ')[1];
+      h += '<option value="' + k + '"' + (String(valor) === k ? ' selected' : '') + '>' + esc(rot) + '</option>';
     });
     return h;
   }

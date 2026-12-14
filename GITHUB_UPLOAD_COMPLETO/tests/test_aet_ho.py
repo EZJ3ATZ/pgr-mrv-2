@@ -42,6 +42,8 @@ def test_tela_no_modelo_ho_traz_os_fatores_e_a_matriz_dele():
     html = _cliente('tecnico').get('/controle/aet-campo?modelo=ho').get_data(as_text=True)
     assert 'metodologia do Henrique (HO)' in html
     assert 'Uso frequente de pedais' in html and 'Substancial' in html  # o JSON da tela escapa acento
+    # a opção da tela é montada com ' · ': sem ele saía "2 · undefined" (visto no print de 13/12)
+    assert '"B \\u00b7 Improv\\u00e1vel"' in html and '"II \\u00b7 Pequeno"' in html
     casa = _cliente('tecnico').get('/controle/aet-campo').get_data(as_text=True)
     assert 'trocar para a metodologia do Henrique (HO)' in casa
     assert 'Uso frequente de pedais' not in casa
